@@ -105,7 +105,8 @@ function appHeader(me, title) {
 // Make sure someone is logged in with one of the allowed roles; send them to the right page otherwise.
 async function guard(roles) {
   let me;
-  try { me = await API.me(); } catch (e) { showFatal("We could not reach the order system. Check your connection and refresh the page."); throw e; }
+  try { me = await Promise.race([API.me(), new Promise((_, no) => setTimeout(() => no(new Error("timed out")), 10000))]); }
+  catch (e) { showFatal("Our order system is not responding right now. Try again in a few minutes. You can still order on WhatsApp: wa.me/" + (window.CS_CONFIG || {}).WHATSAPP_NUMBER); throw e; }
   if (!me) { location.replace("login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() || "account.html")); throw new Error("not signed in"); }
   if (!roles.includes(me.role)) { location.replace(HOME[me.role] || "account.html"); throw new Error("wrong role"); }
   return me;

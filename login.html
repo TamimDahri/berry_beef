@@ -91,6 +91,7 @@ function friendly(m) {
   if (/invalid login/i.test(m)) return "That email and password do not match. Check them and try again.";
   if (/already registered|already been registered/i.test(m)) return "This email already has an account. Log in instead.";
   if (/rate limit/i.test(m)) return "Too many emails sent in the last hour. Try again later or message us on WhatsApp.";
+  if (/failed to fetch|networkerror|load failed|network request failed|timed out/i.test(m)) return "Our order system is not responding right now. Try again in a few minutes, or order on WhatsApp: wa.me/" + CS_CONFIG.WHATSAPP_NUMBER;
   return m;
 }
 async function goHome() { const me = await API.me(true); location.replace(next && me.role !== "customer" ? next : (HOME[me.role] || "account.html")); }
@@ -119,8 +120,12 @@ async function submit(mode, fd, btn) {
 (async () => {
   if (!configured()) return view("login");
   if (params.get("reset")) return view("newpass");
-  try { if (await API.session()) return goHome(); } catch (e) {}
+  // Show the form straight away; if someone is already logged in, move them on once that check returns.
   view(params.get("mode") === "signup" ? "signup" : "login");
+  try {
+    const s = await Promise.race([API.session(), new Promise((_, no) => setTimeout(() => no(new Error("timed out")), 5000))]);
+    if (s) await goHome();
+  } catch (e) {}
 })();
 </script>
 </body>

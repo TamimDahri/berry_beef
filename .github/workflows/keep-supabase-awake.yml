@@ -1,0 +1,18 @@
+# Supabase pauses free projects after a week without activity, which takes the
+# logins offline. This makes a small read every two days so that never happens.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: "17 1 */2 * *"   # 01:17 UTC every second day (9:17am Malaysia)
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read settings from Supabase
+        run: |
+          URL="https://rmjyakermcburodxfkpv.supabase.co"
+          KEY="sb_publishable_-uPzjHY4rTwwrHV8SppKMQ_WVQa1qmN"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "apikey: $KEY" "$URL/rest/v1/settings?select=id")
+          echo "Supabase answered $code"
+          test "$code" = "200"
